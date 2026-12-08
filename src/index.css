@@ -1,0 +1,404 @@
+@import "tailwindcss";
+
+/* ==========================================
+   1. INCLUSIVE MOBILITY DESIGN SYSTEM
+========================================== */
+
+@theme {
+  /* Brand colors */
+  --color-brand-primary: #102a43;
+  --color-brand-secondary: #087e8b;
+  --color-brand-background: #f0f7f8;
+  --color-brand-surface: #ffffff;
+  --color-brand-text: #172b4d;
+
+  /* Additional colors */
+  --color-teal-50: #ebf8f9;
+  --color-teal-100: #d6f0f2;
+  --color-amber-400: #f7b955;
+
+  /* Typography */
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Border radius */
+  --radius-card: 16px;
+}
+
+/* ==========================================
+   2. GLOBAL ACCESSIBILITY VARIABLES
+========================================== */
+
+:root {
+  --text-scale: 100%;
+
+  --bg: #f0f7f8;
+  --surface: #ffffff;
+
+  --text: #172b4d;
+  --text-muted: #475569;
+
+  --border: #d5e0e6;
+
+  --accent: #066673;
+
+  --primary: #102a43;
+  --on-primary: #ffffff;
+
+  --focus: #087e8b;
+}
+
+/* ==========================================
+   3. GLOBAL HTML STYLES
+========================================== */
+
+html {
+  font-size: var(--text-scale);
+  scroll-behavior: smooth;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+
+  background: var(--bg);
+  color: var(--text);
+
+  font-family: var(--font-sans);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ==========================================
+   4. ROOT REACT CONTAINER
+========================================== */
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================
+   5. TYPOGRAPHY
+========================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+p {
+  line-height: 1.7;
+}
+
+/* ==========================================
+   6. LINKS
+========================================== */
+
+a {
+  color: var(--color-brand-secondary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================
+   7. REUSABLE DESIGN CLASSES
+========================================== */
+
+.bg-app {
+  background: var(--bg);
+}
+
+.bg-surface {
+  background: var(--surface);
+}
+
+.text-app {
+  color: var(--text);
+}
+
+.text-soft {
+  color: var(--text-muted);
+}
+
+.text-accent {
+  color: var(--accent);
+}
+
+.border-app {
+  border-color: var(--border);
+}
+
+.bg-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ==========================================
+   8. ACCESSIBILITY: KEYBOARD FOCUS
+========================================== */
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ==========================================
+   9. ACCESSIBILITY: SKIP NAVIGATION LINK
+========================================== */
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+
+  z-index: 1000;
+
+  background: #ffffff;
+  color: #102a43;
+
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+
+  font-weight: 700;
+
+  border: 3px solid #087e8b;
+
+  transition: top 0.15s;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ==========================================
+   10. ACCESSIBILITY: SCREEN READER SUPPORT
+========================================== */
+
+.sr-only-live {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+
+  padding: 0;
+  margin: -1px;
+
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================
+   11. HIGH CONTRAST MODE
+========================================== */
+
+html[data-contrast="high"] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+
+  --text: #ffffff;
+  --text-muted: #e5e5e5;
+
+  --border: #ffffff;
+
+  --accent: #ffd60a;
+
+  --primary: #ffd60a;
+  --on-primary: #000000;
+
+  --focus: #ffd60a;
+}
+
+html[data-contrast="high"] * {
+  box-shadow: none !important;
+}
+
+html[data-contrast="high"] .card,
+html[data-contrast="high"] .btn-secondary {
+  border: 2px solid #ffffff;
+}
+
+/* ==========================================
+   12. READABLE FONT MODE
+========================================== */
+
+html[data-font="readable"] body,
+html[data-font="readable"] button,
+html[data-font="readable"] input,
+html[data-font="readable"] textarea,
+html[data-font="readable"] select {
+  font-family:
+    "Atkinson Hyperlegible",
+    "Trebuchet MS",
+    Verdana,
+    sans-serif;
+
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+  line-height: 1.8;
+}
+
+/* ==========================================
+   13. REDUCED MOTION MODE
+========================================== */
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+
+  transition-duration: 0.01ms !important;
+
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+
+    transition-duration: 0.01ms !important;
+
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================
+   14. SIMPLE INTERFACE MODE
+========================================== */
+
+html[data-simple="true"] .decor {
+  display: none !important;
+}
+
+/* ==========================================
+   15. LARGE TOUCH TARGET MODE
+========================================== */
+
+html[data-touch="large"] button,
+html[data-touch="large"] a.btn {
+  min-height: 56px;
+  min-width: 56px;
+}
+
+/* ==========================================
+   16. ANIMATIONS
+========================================== */
+
+@keyframes slide-in {
+  from {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.toast-in {
+  animation: slide-in 0.25s ease-out;
+}
+
+@keyframes soft-pulse {
+
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.pulse-soft {
+  animation: soft-pulse 2.4s ease-in-out infinite;
+}
+
+/* ==========================================
+   17. RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 1024px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    min-width: 320px;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+}

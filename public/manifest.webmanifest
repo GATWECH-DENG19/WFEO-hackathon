@@ -1,0 +1,13 @@
+{
+  "name": "Inclusive Mobility",
+  "short_name": "Inclusive Mobility",
+  "description": "Accessible journey planning that adapts to your needs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f0f7f8",
+  "theme_color": "#102a43",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
