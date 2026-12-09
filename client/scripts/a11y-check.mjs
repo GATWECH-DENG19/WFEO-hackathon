@@ -33,8 +33,8 @@ for (const mode of ["standard", "high-contrast"]) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        origin: { name: "Central Bus Station", position: [-1.2864, 36.8272] },
-        destination: { name: "Regional Hospital", position: [-1.3012, 36.8073] },
+        origin: { name: "Hauptbahnhof, Freudenstadt, Germany", position: [-1.2864, 36.8272] },
+        destination: { name: "Berlin, Germany", position: [-1.3012, 36.8073] },
         route: {
           id: "wheelchair",
           name: "Wheelchair route",
@@ -66,8 +66,21 @@ for (const mode of ["standard", "high-contrast"]) {
   }
 
   await page.goto(BASE + "/planner");
-  await page.click("text=Find routes");
-  await page.click("text=Show directions >> nth=0");
+  await page.getByRole("button", { name: "Find routes" }).click();
+  await page.getByRole("heading", { name: "Confirm the matched locations" }).waitFor();
+  if (await page.getByRole("button", { name: "Show directions" }).count()) {
+    throw new Error("Route details were visible before locations were confirmed.");
+  }
+  await page.getByText("Hauptbahnhof, Freudenstadt, Germany").waitFor();
+  await scan(`${mode}  /planner (confirm locations)`, page);
+  await page.getByRole("button", { name: "Edit locations" }).click();
+  if (await page.getByRole("heading", { name: "Confirm the matched locations" }).count()) {
+    throw new Error("Editing locations did not clear the pending route.");
+  }
+  await page.getByRole("button", { name: "Find routes" }).click();
+  await page.getByRole("heading", { name: "Confirm the matched locations" }).waitFor();
+  await page.getByRole("button", { name: "Confirm locations" }).click();
+  await page.getByRole("button", { name: "Show directions" }).click();
   await page.waitForTimeout(800);
   await scan(`${mode}  /planner (with results and map)`, page);
   await context.close();

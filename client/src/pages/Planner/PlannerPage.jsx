@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MapPin, Search, ArrowUpDown, Volume2, ListOrdered } from "lucide-react";
 import { useAccessibility } from "../../context/AccessibilityContext";
 import { fetchRoute, describeBest, buildDirections } from "../../services/routeService";
@@ -13,18 +13,30 @@ export default function PlannerPage() {
   const [to, setTo] = useState("Regional Hospital");
   const [routes, setRoutes] = useState([]);
   const [resolvedPlaces, setResolvedPlaces] = useState(null);
+  const [locationsConfirmed, setLocationsConfirmed] = useState(false);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const fromInputRef = useRef(null);
 
   const selected = routes.find((r) => r.id === selectedId);
   const directions = selected ? buildDirections(selected, from, to) : [];
+
+  const clearResults = () => {
+    setRoutes([]);
+    setResolvedPlaces(null);
+    setLocationsConfirmed(false);
+    setSearched(false);
+    setRouteError("");
+    setSelectedId(null);
+  };
 
   const onSearch = async (e) => {
     e.preventDefault();
     setSearched(true);
     setSelectedId(null);
+    setLocationsConfirmed(false);
     setLoading(true);
     setRouteError("");
     setRoutes([]);
@@ -42,7 +54,7 @@ export default function PlannerPage() {
       };
       setRoutes([route]);
       setResolvedPlaces({ from: result.origin.name, to: result.destination.name });
-      announce(describeBest([route]));
+      announce("Please confirm the matched locations before viewing the route.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not find a route. Please try again.";
       setRouteError(message);
@@ -55,6 +67,18 @@ export default function PlannerPage() {
   const swap = () => {
     setFrom(to);
     setTo(from);
+    clearResults();
+  };
+
+  const confirmLocations = () => {
+    setLocationsConfirmed(true);
+    announce(describeBest(routes));
+  };
+
+  const editLocations = () => {
+    clearResults();
+    fromInputRef.current?.focus();
+    announce("Edit the locations and search again.");
   };
 
   return (
@@ -70,7 +94,8 @@ export default function PlannerPage() {
             <label htmlFor="from" className="font-semibold block mb-2">From</label>
             <div className="relative">
               <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" />
-              <input id="from" value={from} onChange={(e) => setFrom(e.target.value)} required
+              <input id="from" ref={fromInputRef} value={from}
+                onChange={(e) => { setFrom(e.target.value); clearResults(); }} required
                 className="w-full rounded-xl border-2 border-app bg-surface text-app pl-10 pr-3 py-3.5" />
             </div>
           </div>
@@ -81,7 +106,8 @@ export default function PlannerPage() {
             <label htmlFor="to" className="font-semibold block mb-2">To</label>
             <div className="relative">
               <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" />
-              <input id="to" value={to} onChange={(e) => setTo(e.target.value)} required
+              <input id="to" value={to}
+                onChange={(e) => { setTo(e.target.value); clearResults(); }} required
                 className="w-full rounded-xl border-2 border-app bg-surface text-app pl-10 pr-3 py-3.5" />
             </div>
           </div>
@@ -91,7 +117,7 @@ export default function PlannerPage() {
           <legend className="font-semibold mb-3">Preferences</legend>
           <label className="flex items-center gap-3 font-medium">
             <input type="checkbox" checked={settings.stepFree}
-              onChange={(e) => update({ stepFree: e.target.checked })}
+              onChange={(e) => { update({ stepFree: e.target.checked }); clearResults(); }}
               className="h-6 w-6 accent-[#087e8b]" />
             Step-free only
           </label>
@@ -102,8 +128,8 @@ export default function PlannerPage() {
             <Search size={18} aria-hidden="true" /> {loading ? "Searching..." : "Find routes"}
           </Button>
           <p className="text-xs text-soft max-w-md">
-            Place names are sent to OpenRouteService for lookup. Coverage varies, and wheelchair routing
-            is not a guarantee of safe or accessible conditions. Include a city and country, then verify locally.
+            Place names are sent to OpenRouteService for lookup. Include a city and country, then confirm
+            the matched places. Coverage varies, and wheelchair routing is not a guarantee of safe or accessible conditions.
           </p>
         </div>
       </form>
@@ -115,56 +141,82 @@ export default function PlannerPage() {
         </p>
       )}
 
-      {searched && !loading && !routeError && (
+      {searched && !loading && !routeError && resolvedPlaces && (
         <div className="mt-10" aria-live="polite">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-bold">
-              {routes.length} route{routes.length === 1 ? "" : "s"} found
-            </h2>
-            <Button variant="secondary" onClick={() => speak(describeBest(routes))}>
-              <Volume2 size={18} aria-hidden="true" /> Read best route aloud
-            </Button>
-          </div>
-          {resolvedPlaces && (
-            <p className="mt-2 text-sm text-soft">
-              Matched: {resolvedPlaces.from} to {resolvedPlaces.to}
-            </p>
-          )}
-
-          {routes.length === 0 ? (
-            <p className="mt-6 text-soft">No routes match. Try turning off a filter.</p>
+          {!locationsConfirmed ? (
+            <section className="card bg-surface border border-app rounded-3xl p-6 sm:p-8"
+              aria-labelledby="confirm-places-heading">
+              <h2 id="confirm-places-heading" className="text-2xl font-bold">
+                Confirm the matched locations
+              </h2>
+              <p className="mt-2 text-soft">
+                Check that these are the places you intended. Route details stay hidden until you confirm.
+              </p>
+              <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">From</dt>
+                  <dd className="mt-1">{resolvedPlaces.from}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">To</dt>
+                  <dd className="mt-1">{resolvedPlaces.to}</dd>
+                </div>
+              </dl>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button onClick={confirmLocations}>Confirm locations</Button>
+                <Button variant="secondary" onClick={editLocations}>Edit locations</Button>
+              </div>
+            </section>
           ) : (
-            <ol className="mt-5 space-y-4">
-              {routes.map((r, i) => (
-                <RouteCard
-                  key={r.id}
-                  route={r}
-                  best={i === 0 && r.suitable}
-                  selected={r.id === selectedId}
-                  onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
-                />
-              ))}
-            </ol>
-          )}
-
-          {routes.length > 0 && <RouteMap routes={routes} selectedId={selectedId} />}
-
-          {selected && (
-            <section className="card bg-surface border border-app rounded-3xl p-6 sm:p-8 mt-8" aria-labelledby="dir-h">
+            <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="dir-h" className="text-xl font-bold flex items-center gap-2">
-                  <ListOrdered aria-hidden="true" /> Directions: {selected.name}
+                <h2 className="text-2xl font-bold">
+                  {routes.length} route{routes.length === 1 ? "" : "s"} found
                 </h2>
-                <Button variant="secondary" onClick={() => speak(directions.join(" "))}>
-                  <Volume2 size={18} aria-hidden="true" /> Read aloud
+                <Button variant="secondary" onClick={() => speak(describeBest(routes))}>
+                  <Volume2 size={18} aria-hidden="true" /> Read best route aloud
                 </Button>
               </div>
-              <ol className="list-decimal pl-6 mt-4 space-y-2 leading-relaxed">
-                {directions.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ol>
-            </section>
+              <p className="mt-2 text-sm text-soft">
+                Confirmed: {resolvedPlaces.from} to {resolvedPlaces.to}
+              </p>
+
+              {routes.length === 0 ? (
+                <p className="mt-6 text-soft">No routes match. Try turning off a filter.</p>
+              ) : (
+                <ol className="mt-5 space-y-4">
+                  {routes.map((r, i) => (
+                    <RouteCard
+                      key={r.id}
+                      route={r}
+                      best={i === 0 && r.suitable}
+                      selected={r.id === selectedId}
+                      onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
+                    />
+                  ))}
+                </ol>
+              )}
+
+              {routes.length > 0 && <RouteMap routes={routes} selectedId={selectedId} />}
+
+              {selected && (
+                <section className="card bg-surface border border-app rounded-3xl p-6 sm:p-8 mt-8" aria-labelledby="dir-h">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="dir-h" className="text-xl font-bold flex items-center gap-2">
+                      <ListOrdered aria-hidden="true" /> Directions: {selected.name}
+                    </h2>
+                    <Button variant="secondary" onClick={() => speak(directions.join(" "))}>
+                      <Volume2 size={18} aria-hidden="true" /> Read aloud
+                    </Button>
+                  </div>
+                  <ol className="list-decimal pl-6 mt-4 space-y-2 leading-relaxed">
+                    {directions.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+            </>
           )}
         </div>
       )}
