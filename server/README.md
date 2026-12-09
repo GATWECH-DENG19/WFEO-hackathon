@@ -30,7 +30,7 @@ Moderation endpoints require `Authorization: Bearer <MODERATOR_TOKEN>`. New repo
 
 ## OpenRouteService
 
-The server calls OpenRouteService for place search and directions. The API key is only read by the server; it is never sent to the browser. The wheelchair profile is used when the client requests step-free routing. Geocoding is global, but quality and wheelchair data vary by area. Place names are transmitted to ORS for geocoding. Never present the result as a safety guarantee.
+The server calls the HeiGIT API host (`api.heigit.org`) for Pelias place search and OpenRouteService directions. Existing ORS keys work with the migrated host. The API key is only read by the server; it is never sent to the browser. The wheelchair profile is used when the client requests step-free routing. Geocoding is global, but quality and wheelchair data vary by area. Place names are transmitted to HeiGIT for geocoding. Never present the result as a safety guarantee.
 
 ## Free Render demo
 

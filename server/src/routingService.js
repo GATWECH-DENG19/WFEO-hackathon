@@ -1,4 +1,4 @@
-const ORS_URL = "https://api.openrouteservice.org";
+const HEIGIT_API_URL = "https://api.heigit.org";
 
 export class RoutingServiceError extends Error {
   constructor(message, status = 502) {
@@ -31,6 +31,11 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
     }
 
     if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new RoutingServiceError(
+          "The routing provider rejected ORS_API_KEY or does not allow this service. Check the key and account permissions."
+        );
+      }
       throw new RoutingServiceError(
         response.status === 429
           ? "The routing service is busy. Please try again shortly."
@@ -46,7 +51,7 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
   }
 
   async function geocode(text) {
-    const url = new URL("/geocode/search", ORS_URL);
+    const url = new URL("/pelias/v1/search", HEIGIT_API_URL);
     url.searchParams.set("text", text);
     url.searchParams.set("size", "1");
     const result = await request(url);
@@ -73,13 +78,16 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
   async function plan({ from, to, stepFree }) {
     const [origin, destination] = await Promise.all([geocode(from), geocode(to)]);
     const profile = stepFree ? "wheelchair" : "foot-walking";
-    const result = await request(`${ORS_URL}/v2/directions/${profile}/geojson`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        coordinates: [origin.coordinates, destination.coordinates],
-      }),
-    });
+    const result = await request(
+      `${HEIGIT_API_URL}/openrouteservice/v2/directions/${profile}/geojson`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          coordinates: [origin.coordinates, destination.coordinates],
+        }),
+      }
+    );
     const feature = result.features?.[0];
     const coordinates = feature?.geometry?.coordinates;
     const summary = feature?.properties?.summary;
