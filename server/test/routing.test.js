@@ -98,6 +98,87 @@ test("routing explains when the provider cannot route the selected places", asyn
     routing.plan({ from: "Start", to: "End", stepFree: false }),
     (error) =>
       error instanceof RoutingServiceError &&
-      error.message.includes("Add more location details")
+      error.message.includes("Choose different place matches")
   );
+});
+
+test("place search returns multiple valid matches for each location", async () => {
+  const calls = [];
+  const routing = createRoutingService({
+    apiKey: "test-key",
+    fetchImpl: async (url) => {
+      calls.push(new URL(url));
+      const start = new URL(url).searchParams.get("text") === "Start";
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: { coordinates: start ? [8.428, 48.46] : [13.4, 52.5] },
+              properties: { label: start ? "Hauptbahnhof, Freudenstadt" : "Berlin, Germany" },
+            },
+            {
+              geometry: { coordinates: start ? [13.369, 52.525] : [13.377, 52.516] },
+              properties: {
+                label: start ? "Berlin Hauptbahnhof, Berlin" : "Brandenburg Gate, Berlin",
+              },
+            },
+            {
+              geometry: { coordinates: [200, 95] },
+              properties: { label: "Invalid coordinates" },
+            },
+          ],
+        }),
+      };
+    },
+  });
+
+  const matches = await routing.searchPlaces({ from: "Start", to: "End" });
+  assert.deepEqual(
+    matches.originCandidates.map((place) => place.name),
+    ["Hauptbahnhof, Freudenstadt", "Berlin Hauptbahnhof, Berlin"]
+  );
+  assert.deepEqual(
+    matches.destinationCandidates.map((place) => place.name),
+    ["Berlin, Germany", "Brandenburg Gate, Berlin"]
+  );
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((url) => url.searchParams.get("size") === "5"));
+});
+
+test("route planning uses user-selected coordinates without geocoding again", async () => {
+  const calls = [];
+  const routing = createRoutingService({
+    apiKey: "test-key",
+    fetchImpl: async (url, options) => {
+      calls.push({ url: new URL(url), options });
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: { coordinates: [[13.369, 52.525], [13.377, 52.516]] },
+              properties: {
+                summary: { distance: 1400, duration: 1020 },
+                segments: [{ steps: [] }],
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+
+  const origin = { name: "Berlin Hauptbahnhof", coordinates: [13.369, 52.525] };
+  const destination = { name: "Brandenburg Gate", coordinates: [13.377, 52.516] };
+  const result = await routing.plan({ origin, destination, stepFree: true });
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.pathname, "/openrouteservice/v2/directions/wheelchair/geojson");
+  assert.deepEqual(JSON.parse(calls[0].options.body).coordinates, [
+    origin.coordinates,
+    destination.coordinates,
+  ]);
+  assert.equal(result.origin.name, origin.name);
+  assert.equal(result.destination.name, destination.name);
 });

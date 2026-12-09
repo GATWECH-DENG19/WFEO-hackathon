@@ -28,13 +28,31 @@ async function scan(label, page) {
 for (const mode of ["standard", "high-contrast"]) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.route("**/api/routes", (route) =>
+  let routeRequested = false;
+  await page.route("**/api/places", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        origin: { name: "Hauptbahnhof, Freudenstadt, Germany", position: [-1.2864, 36.8272] },
-        destination: { name: "Berlin, Germany", position: [-1.3012, 36.8073] },
+        originCandidates: [
+          { name: "Hauptbahnhof, Freudenstadt, Germany", coordinates: [8.428, 48.46] },
+          { name: "Berlin Hauptbahnhof, Berlin, Germany", coordinates: [13.369, 52.525] },
+        ],
+        destinationCandidates: [
+          { name: "Berlin, Germany", coordinates: [13.4, 52.5] },
+          { name: "Brandenburg Gate, Berlin, Germany", coordinates: [13.377, 52.516] },
+        ],
+      }),
+    })
+  );
+  await page.route("**/api/routes", (route) => {
+    routeRequested = true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        origin: { name: "Berlin Hauptbahnhof, Berlin, Germany", position: [52.525, 13.369] },
+        destination: { name: "Brandenburg Gate, Berlin, Germany", position: [52.516, 13.377] },
         route: {
           id: "wheelchair",
           name: "Wheelchair route",
@@ -46,12 +64,12 @@ for (const mode of ["standard", "high-contrast"]) {
           reasons: ["Wheelchair routing profile"],
           features: [],
           hazards: [],
-          geometry: [[-1.2864, 36.8272], [-1.3012, 36.8073]],
+          geometry: [[13.369, 52.525], [13.377, 52.516]],
           instructions: ["Continue to the destination."],
         },
       }),
-    })
-  );
+    });
+  });
   await page.goto(BASE + "/");
   if (mode === "high-contrast") {
     await page.evaluate(() => {
@@ -66,22 +84,31 @@ for (const mode of ["standard", "high-contrast"]) {
   }
 
   await page.goto(BASE + "/planner");
-  await page.getByLabel("From").fill("Central Bus Station, Nairobi, Kenya");
-  await page.getByLabel("To").fill("Regional Hospital, Nairobi, Kenya");
+  await page.getByLabel("From").fill("Berlin Hauptbahnhof, Germany");
+  await page.getByLabel("To").fill("Brandenburg Gate, Berlin, Germany");
   await page.getByRole("button", { name: "Find routes" }).click();
-  await page.getByRole("heading", { name: "Confirm the matched locations" }).waitFor();
+  await page.getByRole("heading", { name: "Choose matching locations" }).waitFor();
+  if (routeRequested) {
+    throw new Error("Directions were requested before the user selected matched places.");
+  }
   if (await page.getByRole("button", { name: "Show directions" }).count()) {
-    throw new Error("Route details were visible before locations were confirmed.");
+    throw new Error("Route details were visible before the user selected matched places.");
   }
   await page.getByText("Hauptbahnhof, Freudenstadt, Germany").waitFor();
-  await scan(`${mode}  /planner (confirm locations)`, page);
-  await page.getByRole("button", { name: "Edit locations" }).click();
-  if (await page.getByRole("heading", { name: "Confirm the matched locations" }).count()) {
-    throw new Error("Editing locations did not clear the pending route.");
+  await scan(`${mode}  /planner (choose places)`, page);
+  await page.getByRole("button", { name: "Edit search" }).click();
+  if (await page.getByRole("heading", { name: "Choose matching locations" }).count()) {
+    throw new Error("Editing the search did not clear the place matches.");
   }
   await page.getByRole("button", { name: "Find routes" }).click();
-  await page.getByRole("heading", { name: "Confirm the matched locations" }).waitFor();
-  await page.getByRole("button", { name: "Confirm locations" }).click();
+  await page.getByRole("heading", { name: "Choose matching locations" }).waitFor();
+  await page.getByLabel("Berlin Hauptbahnhof, Berlin, Germany").check();
+  await page.getByLabel("Brandenburg Gate, Berlin, Germany").check();
+  await page.getByRole("button", { name: "Confirm places and find route" }).click();
+  await page.getByRole("button", { name: "Show directions" }).waitFor();
+  if (!routeRequested) {
+    throw new Error("Directions were not requested after the user selected both places.");
+  }
   await page.getByRole("button", { name: "Show directions" }).click();
   await page.waitForTimeout(800);
   await scan(`${mode}  /planner (with results and map)`, page);

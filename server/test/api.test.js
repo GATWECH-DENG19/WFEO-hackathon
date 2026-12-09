@@ -134,27 +134,62 @@ test("unknown API route is a JSON 404", async () => {
 test("route API validates input before calling the routing provider", async () => {
   const response = await post("/routes", { from: "", to: "Nairobi", stepFree: true });
   assert.equal(response.status, 400);
+  const invalidSelection = await post("/routes", {
+    origin: { name: "Origin", coordinates: [200, 2] },
+    destination: { name: "Destination", coordinates: [3, 4] },
+    stepFree: true,
+  });
+  assert.equal(invalidSelection.status, 400);
 });
 
-test("route API uses the configured provider and returns its result", async () => {
+test("place search returns candidate matches and routes the selected coordinates", async () => {
   const routeResponse = {
     origin: { name: "Origin", position: [1, 2] },
     destination: { name: "Destination", position: [3, 4] },
     route: { id: "wheelchair", geometry: [[1, 2], [3, 4]] },
   };
+  const matches = {
+    originCandidates: [{ name: "Origin", coordinates: [1, 2] }],
+    destinationCandidates: [{ name: "Destination", coordinates: [3, 4] }],
+  };
   const routeServer = createApp({
     db,
     config,
     limits: false,
-    routing: { plan: async () => routeResponse },
+    routing: {
+      searchPlaces: async ({ from, to }) => {
+        assert.deepEqual({ from, to }, { from: "A", to: "B" });
+        return matches;
+      },
+      plan: async ({ origin, destination, stepFree }) => {
+        assert.deepEqual({ origin, destination, stepFree }, {
+          origin: matches.originCandidates[0],
+          destination: matches.destinationCandidates[0],
+          stepFree: true,
+        });
+        return routeResponse;
+      },
+    },
   }).listen(0);
   await new Promise((resolve) => routeServer.once("listening", resolve));
   const routeBase = `http://127.0.0.1:${routeServer.address().port}/api`;
   try {
+    const placesResponse = await fetch(routeBase + "/places", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "A", to: "B" }),
+    });
+    assert.equal(placesResponse.status, 200);
+    assert.deepEqual(await placesResponse.json(), matches);
+
     const response = await fetch(routeBase + "/routes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ from: "A", to: "B", stepFree: true }),
+      body: JSON.stringify({
+        origin: matches.originCandidates[0],
+        destination: matches.destinationCandidates[0],
+        stepFree: true,
+      }),
     });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), routeResponse);

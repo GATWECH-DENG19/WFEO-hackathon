@@ -1,8 +1,12 @@
 import { api } from "./api";
 import { demoRoutes } from "../data/demoData";
 
-export async function fetchRoute({ from, to, stepFree }) {
-  return api.post("/routes", { from, to, stepFree });
+export async function fetchPlaces({ from, to }) {
+  return api.post("/places", { from, to });
+}
+
+export async function fetchRoute({ origin, destination, stepFree }) {
+  return api.post("/routes", { origin, destination, stepFree });
 }
 
 export function planRoutes(settings) {

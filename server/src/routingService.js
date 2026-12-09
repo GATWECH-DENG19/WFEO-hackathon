@@ -7,6 +7,23 @@ export class RoutingServiceError extends Error {
   }
 }
 
+export function isPlace(value) {
+  const coordinates = value?.coordinates;
+  return (
+    typeof value?.name === "string" &&
+    value.name.trim().length > 0 &&
+    value.name.length <= 500 &&
+    Array.isArray(coordinates) &&
+    coordinates.length === 2 &&
+    Number.isFinite(coordinates[0]) &&
+    coordinates[0] >= -180 &&
+    coordinates[0] <= 180 &&
+    Number.isFinite(coordinates[1]) &&
+    coordinates[1] >= -90 &&
+    coordinates[1] <= 90
+  );
+}
+
 export function createRoutingService({ apiKey, fetchImpl = fetch }) {
   async function request(url, options = {}) {
     if (!apiKey) {
@@ -53,7 +70,7 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
         response.status === 429
           ? "The routing service is busy. Please try again shortly."
           : response.status === 400
-            ? "No route was found for these places with the selected route type. Add more location details or try another route type."
+            ? "The selected places could not be routed with this route type. Choose different place matches or try another route type."
           : "The routing service could not complete this request."
       );
     }
@@ -65,33 +82,59 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
     }
   }
 
-  async function geocode(text) {
+  async function geocodeCandidates(text) {
     const url = new URL("/pelias/v1/search", HEIGIT_API_URL);
     url.searchParams.set("text", text);
-    url.searchParams.set("size", "1");
+    url.searchParams.set("size", "5");
     const result = await request(url);
-    const feature = result.features?.[0];
-    const coordinates = feature?.geometry?.coordinates;
+    const features = Array.isArray(result.features) ? result.features : [];
+    return features
+      .map((feature) => {
+        const coordinates = feature?.geometry?.coordinates;
+        const place = {
+          name: feature?.properties?.label || text,
+          coordinates: Array.isArray(coordinates) ? coordinates.slice(0, 2) : [],
+        };
+        return isPlace(place) ? place : null;
+      })
+      .filter(Boolean);
+  }
 
-    if (
-      !Array.isArray(coordinates) ||
-      coordinates.length < 2 ||
-      !coordinates.slice(0, 2).every(Number.isFinite)
-    ) {
+  async function geocode(text) {
+    const candidates = await geocodeCandidates(text);
+    if (candidates.length === 0) {
       throw new RoutingServiceError(
         "We could not find a matching place. Add a city or country to make the location more specific.",
         422
       );
     }
-
-    return {
-      name: feature.properties?.label || text,
-      coordinates: coordinates.slice(0, 2),
-    };
+    return candidates[0];
   }
 
-  async function plan({ from, to, stepFree }) {
-    const [origin, destination] = await Promise.all([geocode(from), geocode(to)]);
+  async function searchPlaces({ from, to }) {
+    const [originCandidates, destinationCandidates] = await Promise.all([
+      geocodeCandidates(from),
+      geocodeCandidates(to),
+    ]);
+    return { originCandidates, destinationCandidates };
+  }
+
+  async function plan({ from, to, origin, destination, stepFree }) {
+    let resolvedOrigin;
+    let resolvedDestination;
+    if (origin !== undefined || destination !== undefined) {
+      if (!isPlace(origin) || !isPlace(destination)) {
+        throw new RoutingServiceError(
+          "Choose a matching place for both the start and destination.",
+          400
+        );
+      }
+      resolvedOrigin = origin;
+      resolvedDestination = destination;
+    } else {
+      [resolvedOrigin, resolvedDestination] = await Promise.all([geocode(from), geocode(to)]);
+    }
+
     const profile = stepFree ? "wheelchair" : "foot-walking";
     const result = await request(
       `${HEIGIT_API_URL}/openrouteservice/v2/directions/${profile}/geojson`,
@@ -99,7 +142,7 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          coordinates: [origin.coordinates, destination.coordinates],
+          coordinates: [resolvedOrigin.coordinates, resolvedDestination.coordinates],
         }),
       }
     );
@@ -128,10 +171,13 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
       .filter((instruction) => typeof instruction === "string" && instruction.trim());
 
     return {
-      origin: { name: origin.name, position: [origin.coordinates[1], origin.coordinates[0]] },
+      origin: {
+        name: resolvedOrigin.name,
+        position: [resolvedOrigin.coordinates[1], resolvedOrigin.coordinates[0]],
+      },
       destination: {
-        name: destination.name,
-        position: [destination.coordinates[1], destination.coordinates[0]],
+        name: resolvedDestination.name,
+        position: [resolvedDestination.coordinates[1], resolvedDestination.coordinates[0]],
       },
       route: {
         id: profile,
@@ -150,5 +196,5 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
     };
   }
 
-  return { plan };
+  return { searchPlaces, plan };
 }

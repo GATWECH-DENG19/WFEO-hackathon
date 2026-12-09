@@ -19,7 +19,8 @@ The database is created in `server/data/`. The Vite client proxies `/api` to por
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Health check |
-| POST | `/api/routes` | Geocode start/destination globally and calculate a walking or wheelchair-profile route |
+| POST | `/api/places` | Return up to five place matches for each entered location |
+| POST | `/api/routes` | Calculate a walking or wheelchair-profile route from selected place matches; legacy text inputs remain supported |
 | GET | `/api/reports` | Public, approved reports |
 | POST | `/api/reports` | Submit a report for review |
 | POST | `/api/reports/:id/confirm` | Confirm an approved report (one per client IP hash) |
