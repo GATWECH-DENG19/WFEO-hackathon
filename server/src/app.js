@@ -4,11 +4,14 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { createReportStore } from "./reportStore.js";
+import { createRoutingService } from "./routingService.js";
+import { moderationRouter } from "./routes/moderation.js";
+import { routingRouter } from "./routes/routing.js";
 import { reportsRouter } from "./routes/reports.js";
 
 const TILES = ["https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org"];
 
-export function createApp({ db, config, limits = true }) {
+export function createApp({ db, config, limits = true, routing }) {
   const app = express();
   app.disable("x-powered-by");
   if (config.trustProxy) app.set("trust proxy", config.trustProxy);
@@ -35,6 +38,7 @@ export function createApp({ db, config, limits = true }) {
   );
 
   const store = createReportStore(db);
+  const routeService = routing || createRoutingService({ apiKey: config.orsApiKey });
 
   app.get("/api/health", (req, res) => {
     db.prepare("SELECT 1").get();
@@ -45,7 +49,13 @@ export function createApp({ db, config, limits = true }) {
     "/api",
     cors({ origin: config.corsOrigins, methods: ["GET", "POST"], maxAge: 600 }),
     express.json({ limit: "10kb" }),
+    routingRouter({ routing: routeService, limits }),
     reportsRouter({ store, voterSalt: config.voterSalt, limits })
+  );
+  app.use(
+    "/api/admin",
+    express.json({ limit: "10kb" }),
+    moderationRouter({ store, token: config.moderatorToken, limits })
   );
   app.use("/api", (req, res) => res.status(404).json({ error: "Not found." }));
 

@@ -34,6 +34,13 @@ const migrations = [
     `);
     for (const r of seedReports) insert.run(r);
   },
+  (db) => {
+    db.exec(`
+      ALTER TABLE reports
+      ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'
+      CHECK (status IN ('pending', 'approved', 'rejected'));
+    `);
+  },
 ];
 
 export function openDb(file) {

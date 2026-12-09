@@ -55,6 +55,11 @@ export default function ReportList({ reports, onConfirm }) {
                 </span>
                 <h3 className="font-bold">{r.type}</h3>
                 {r.demo && <span className="text-xs text-soft">(demo data)</span>}
+                {r.status === "pending" && (
+                  <span className="text-xs font-semibold bg-amber-100 text-amber-900 rounded-full px-2.5 py-1">
+                    Awaiting review
+                  </span>
+                )}
               </div>
               <p className="text-sm text-soft mt-2 flex items-center gap-1">
                 <MapPin size={15} aria-hidden="true" /> {r.location}
@@ -65,11 +70,15 @@ export default function ReportList({ reports, onConfirm }) {
               <button
                 type="button"
                 onClick={() => confirm(r.id)}
-                disabled={confirmed.includes(r.id)}
+                disabled={confirmed.includes(r.id) || r.status === "pending"}
                 className="mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-app px-4 py-2.5 font-semibold hover:bg-teal-50 hover:text-[#102a43] disabled:opacity-60"
               >
                 <ThumbsUp size={17} aria-hidden="true" />
-                {confirmed.includes(r.id) ? "Confirmed" : "I saw this too"} ({r.confirmations})
+                {r.status === "pending"
+                  ? "Not available until approved"
+                  : confirmed.includes(r.id)
+                    ? "Confirmed"
+                    : "I saw this too"} ({r.confirmations})
               </button>
             </li>
           ))}

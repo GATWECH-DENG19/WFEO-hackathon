@@ -1,55 +1,68 @@
 # Inclusive Mobility
 
-An accessible journey-planning prototype for the WFEO 2027 Inclusive Mobility
-challenge. One app that adapts to wheelchair, blind, deaf, cognitive and older-adult needs.
+An accessible journey-planning prototype for the WFEO 2027 Inclusive Mobility challenge. The planner uses OpenRouteService for global geocoding and walking or wheelchair-profile directions; community reports are reviewed before becoming public.
+
+## Run locally
+
+Use Node.js 22 or newer.
+
+1. In `server/`, copy `.env.example` to `.env`, then set `ORS_API_KEY` from your OpenRouteService account and replace `VOTER_SALT` and `MODERATOR_TOKEN` with long random values.
+2. In a terminal:
+
+       cd server
+       npm install
+       npm run dev
+
+3. In a second terminal:
+
+       cd client
+       npm install
+       npm run dev
+
+Open the URL Vite prints (usually `http://localhost:5173`). The client proxies `/api` requests to the local server. Never put the ORS key in the client or commit `.env` files.
 
 ## Features
-- **Accessibility engine:** six profiles plus text size, high contrast, readable
-  font, reduced motion, simple mode, large touch targets, voice and visual alerts.
-- **Journey planner:** routes ranked by the user's accessibility settings, with
-  filters, sorting and text directions.
-- **Map:** route lines and hazard markers (Leaflet + OpenStreetMap).
-- **Safety and community:** obstacle reports, confirmations and guardian assistance.
-- **Offline:** installable PWA that works without a connection.
 
-## Tech (all free and open source)
-React, Vite, Tailwind CSS v4, React Router, Lucide icons, Leaflet, Web Speech API.
+- Accessibility profiles, text scaling, high contrast, readable font, reduced motion, simple mode, voice and visual alerts.
+- Global place search and route geometry through OpenRouteService, using its wheelchair profile when step-free routing is selected.
+- OpenStreetMap maps and community obstacle reports.
+- Report moderation: new reports stay private until approved by an administrator.
+- Installable PWA and offline caching for the app shell; route search and map tiles need a connection.
 
-## Run it
-    npm install
-    npm run dev
+## Tests and checks
 
-Production build with offline support:
+    cd server
+    npm test
 
+    cd ../client
+    npm run lint
     npm run build
-    npm run preview
 
-## Test accessibility
-With the preview server running:
+For the axe accessibility scan, build the client, start `npm run preview`, then run `npm run a11y` in another terminal. The scan covers common WCAG 2.1 A/AA issues; it does not replace keyboard, screen-reader, or participant testing.
 
-    npm run a11y
+## Moderating reports
 
-Scans every page with axe-core (WCAG 2.1 A and AA), in standard and
-high-contrast modes.
+Set `MODERATOR_TOKEN` privately. List reports awaiting review:
 
-## Architecture
-    src/
-      components/   reusable UI (common, layout, accessibility, planner, map, safety)
-      context/      accessibility preferences shared across the app
-      pages/        Landing, Onboarding, Dashboard, Planner, Safety
-      services/     routeService, reportService, api (the only code that knows data sources)
-      hooks/        useLocalStorage, useOnlineStatus
-      data/         clearly labelled demonstration data
-      utils/        speech, user storage, service worker registration
+    curl -H "Authorization: Bearer YOUR_TOKEN" http://localhost:4000/api/admin/reports
 
-## Honest limitations
-- Routes, hazards, and community reports are **demonstration data**, not live transport data.
-- Reports are stored on the device. A shared backend is the next step; the API
-  layer (`VITE_API_URL`) is ready for it.
-- Map tiles need a connection the first time an area is viewed.
-- Automated checks cover common WCAG problems. They do not replace testing with
-  real screen-reader users.
+Approve or reject one:
 
-## Roadmap
-Real routing from OpenStreetMap, a shared backend, user testing with disabled
-travellers, and multi-language support.
+    curl -X POST -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" -d "{\"status\":\"approved\"}" http://localhost:4000/api/admin/reports/REPORT_ID
+
+Only approved reports appear in the public list and can be confirmed. Back up the SQLite database directory.
+
+## Deploy to Render
+
+The root `render.yaml` and `Dockerfile` describe a single service that builds and serves the client and API, with a persistent SQLite disk. Create the Render service from the Blueprint and set the private `ORS_API_KEY` in Render's environment settings before enabling public route searches. The Blueprint generates the voter salt and moderator token. A paid Render plan is needed for the persistent disk; the database must not be stored on an ephemeral filesystem.
+
+The hosting configuration is prepared but has not been deployed. Deployment requires access to the Render account and a published repository.
+
+## Limitations and participant validation
+
+- OpenRouteService and OpenStreetMap coverage varies by location. A wheelchair profile is a routing preference, not a guarantee that every sidewalk, crossing, or destination is accessible or safe.
+- Place names entered in the planner are sent to OpenRouteService for geocoding.
+- Routes do not yet incorporate community reports as route hazards; reports are location text, not verified coordinates.
+- Public reports are anonymous and moderated, but there is no user account or appeal workflow.
+- Map tiles and fresh routes require internet access; the app shell can open offline.
+- Before launch, conduct consent-based usability sessions with wheelchair users, blind/low-vision users, Deaf/hard-of-hearing users, and people with cognitive access needs. Ask participants to complete onboarding, plan a step-free trip, follow directions, adjust accessibility settings, submit a report, and use the app with keyboard and assistive technology. Record barriers and prioritize fixes with participants. This repository's automated checks are not a substitute for those sessions.

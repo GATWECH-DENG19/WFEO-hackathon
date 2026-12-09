@@ -28,6 +28,30 @@ async function scan(label, page) {
 for (const mode of ["standard", "high-contrast"]) {
   const context = await browser.newContext();
   const page = await context.newPage();
+  await page.route("**/api/routes", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        origin: { name: "Central Bus Station", position: [-1.2864, 36.8272] },
+        destination: { name: "Regional Hospital", position: [-1.3012, 36.8073] },
+        route: {
+          id: "wheelchair",
+          name: "Wheelchair route",
+          minutes: 24,
+          distanceKm: 2.6,
+          fare: "Free",
+          suitable: true,
+          stepFree: true,
+          reasons: ["Wheelchair routing profile"],
+          features: [],
+          hazards: [],
+          geometry: [[-1.2864, 36.8272], [-1.3012, 36.8073]],
+          instructions: ["Continue to the destination."],
+        },
+      }),
+    })
+  );
   await page.goto(BASE + "/");
   if (mode === "high-contrast") {
     await page.evaluate(() => {

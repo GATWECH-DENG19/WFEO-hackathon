@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: inclusive-mobility
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    disk:
+      name: reports-data
+      mountPath: /app/server/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /app/server/data/reports.sqlite
+      - key: STATIC_DIR
+        value: /app/client/dist
+      - key: TRUST_PROXY
+        value: "1"
+      - key: VOTER_SALT
+        generateValue: true
+      - key: MODERATOR_TOKEN
+        generateValue: true
+      - key: ORS_API_KEY
+        sync: false

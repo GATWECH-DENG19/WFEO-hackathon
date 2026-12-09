@@ -35,7 +35,9 @@ export default function ReportForm({ onAdd }) {
   return (
     <form onSubmit={submit} noValidate className="card bg-surface border border-app rounded-3xl p-5 sm:p-8">
       <h2 className="text-xl font-bold">Report an obstacle</h2>
-      <p className="text-soft mt-1 text-sm">Help others avoid barriers. Reports are saved on this device in the demo.</p>
+      <p className="text-soft mt-1 text-sm">
+        Help others avoid barriers. Reports are reviewed before they appear publicly.
+      </p>
 
       <div className="grid md:grid-cols-2 gap-5 mt-6">
         <div>

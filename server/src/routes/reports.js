@@ -30,7 +30,7 @@ export function reportsRouter({ store, voterSalt, limits = true }) {
   router.post("/reports", limiter(30), (req, res) => {
     const { value, errors } = validateNewReport(req.body);
     if (errors) return res.status(400).json({ error: "Invalid report.", fields: errors });
-    res.status(201).json(store.create(value));
+    res.status(202).json(store.create(value));
   });
 
   // Idempotent: confirming twice returns the current report, not an error.

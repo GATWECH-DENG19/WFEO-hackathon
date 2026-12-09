@@ -30,8 +30,13 @@ export const reportService = {
     if (apiConfigured) {
       try {
         const list = await api.get("/reports");
-        writeLocal(list);
-        return list;
+        const pending = readLocal().filter((report) => report.status === "pending" || report.pending);
+        const merged = [
+          ...pending.filter((report) => !list.some((item) => item.id === report.id)),
+          ...list,
+        ];
+        writeLocal(merged);
+        return merged;
       } catch {
         /* offline or server down: use the cached copy */
       }
@@ -45,7 +50,7 @@ export const reportService = {
       try {
         saved = await api.post("/reports", report);
       } catch {
-        saved = { ...report, pending: true }; // saved on device only, not yet on the server
+        saved = { ...report, pending: true, status: "pending" };
       }
     }
     writeLocal([saved, ...readLocal()]);

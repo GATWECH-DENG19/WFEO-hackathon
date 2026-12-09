@@ -1,5 +1,5 @@
 export const DEMO_NOTICE =
-  "Demonstration data. Routes and obstacles are illustrative and will be replaced by OpenStreetMap and community reports.";
+  "Illustrative demonstration data only. It is not a live route or safety recommendation.";
 
 export const demoRoutes = [
   {

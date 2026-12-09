@@ -5,7 +5,13 @@ import { createApp } from "../src/app.js";
 
 let server, base, db;
 const ORIGIN = "http://localhost:5173";
-const config = { corsOrigins: [ORIGIN], voterSalt: "test", staticDir: "/nonexistent", trustProxy: 0 };
+const config = {
+  corsOrigins: [ORIGIN],
+  voterSalt: "test",
+  moderatorToken: "test-moderator-token",
+  staticDir: "/nonexistent",
+  trustProxy: 0,
+};
 
 before(async () => {
   db = openDb(":memory:");
@@ -44,23 +50,48 @@ test("list returns the three seed reports in the shape the frontend expects", as
   assert.equal(list[0].id, "seed-3"); // newest first
   const r = list.find((x) => x.id === "seed-1");
   assert.deepEqual(Object.keys(r).sort(), [
-    "confirmations", "createdAt", "demo", "description", "id", "location", "severity", "type",
+    "confirmations", "createdAt", "demo", "description", "id", "location", "severity", "status", "type",
   ]);
   assert.equal(r.demo, true);
+  assert.equal(r.status, "approved");
   assert.equal(r.confirmations, 6);
 });
 
-test("create: server assigns id/date/confirmations and ignores client values", async () => {
+test("create: new reports stay private until approved", async () => {
   const res = await post("/reports", { ...valid, id: "evil", confirmations: 999, createdAt: "2000-01-01", demo: true });
-  assert.equal(res.status, 201);
+  assert.equal(res.status, 202);
   const r = await res.json();
   assert.match(r.id, /^r-/);
   assert.notEqual(r.id, "evil");
   assert.equal(r.confirmations, 0);
   assert.notEqual(r.createdAt, "2000-01-01");
   assert.equal(r.demo, undefined);
+  assert.equal(r.status, "pending");
   const list = await (await fetch(base + "/reports")).json();
-  assert.equal(list[0].id, r.id); // new report is first
+  assert.equal(list.some((report) => report.id === r.id), false);
+
+  const unauthorized = await fetch(`${base}/admin/reports`);
+  assert.equal(unauthorized.status, 401);
+  const authorized = await fetch(`${base}/admin/reports`, {
+    headers: { Authorization: "Bearer test-moderator-token" },
+  });
+  assert.equal(authorized.status, 200);
+  assert.ok((await authorized.json()).some((report) => report.id === r.id));
+
+  const approved = await post(`/admin/reports/${r.id}`, { status: "approved" });
+  assert.equal(approved.status, 401);
+  const moderation = await fetch(`${base}/admin/reports/${r.id}`, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer test-moderator-token",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status: "approved" }),
+  });
+  assert.equal(moderation.status, 200);
+  assert.equal((await moderation.json()).status, "approved");
+  const visible = await (await fetch(base + "/reports")).json();
+  assert.ok(visible.some((report) => report.id === r.id));
 });
 
 test("create: rejects invalid input with field messages", async () => {
@@ -98,4 +129,36 @@ test("unknown API route is a JSON 404", async () => {
   const res = await fetch(base + "/nothing");
   assert.equal(res.status, 404);
   assert.deepEqual(await res.json(), { error: "Not found." });
+});
+
+test("route API validates input before calling the routing provider", async () => {
+  const response = await post("/routes", { from: "", to: "Nairobi", stepFree: true });
+  assert.equal(response.status, 400);
+});
+
+test("route API uses the configured provider and returns its result", async () => {
+  const routeResponse = {
+    origin: { name: "Origin", position: [1, 2] },
+    destination: { name: "Destination", position: [3, 4] },
+    route: { id: "wheelchair", geometry: [[1, 2], [3, 4]] },
+  };
+  const routeServer = createApp({
+    db,
+    config,
+    limits: false,
+    routing: { plan: async () => routeResponse },
+  }).listen(0);
+  await new Promise((resolve) => routeServer.once("listening", resolve));
+  const routeBase = `http://127.0.0.1:${routeServer.address().port}/api`;
+  try {
+    const response = await fetch(routeBase + "/routes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "A", to: "B", stepFree: true }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), routeResponse);
+  } finally {
+    await new Promise((resolve) => routeServer.close(resolve));
+  }
 });

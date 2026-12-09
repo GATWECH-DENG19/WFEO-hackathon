@@ -1,4 +1,9 @@
+import { api } from "./api";
 import { demoRoutes } from "../data/demoData";
+
+export async function fetchRoute({ from, to, stepFree }) {
+  return api.post("/routes", { from, to, stepFree });
+}
 
 export function planRoutes(settings) {
   const ranked = demoRoutes.map((route) => {
@@ -48,6 +53,14 @@ export function applyFilters(routes, { sort = "best", freeOnly = false } = {}) {
 
 /** Text directions (also readable aloud, and useful for deaf users). */
 export function buildDirections(route, from, to) {
+  if (route.instructions?.length) {
+    return [
+      `Start at ${route.originName || from}.`,
+      ...route.instructions,
+      `Arrive at ${route.destinationName || to}.`,
+    ];
+  }
+
   return [
     `Start at ${from}.`,
     ...route.features.map((f) => `Along the way: ${f}.`),

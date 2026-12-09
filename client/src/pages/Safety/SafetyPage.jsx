@@ -27,7 +27,11 @@ export default function SafetyPage() {
     try {
       const saved = await reportService.add(report);
       setReports((list) => [saved, ...list]);
-      announce("Report submitted. Thank you.");
+      announce(
+        saved.pending
+          ? "Report saved on this device. It could not reach the server."
+          : "Report submitted and awaiting review. Thank you."
+      );
     } catch {
       announce("Could not save the report. Please try again.");
     }

@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { MapPin, Search, ArrowUpDown, Volume2, ListOrdered } from "lucide-react";
 import { useAccessibility } from "../../context/AccessibilityContext";
-import { planRoutes, applyFilters, describeBest, buildDirections } from "../../services/routeService";
-import { DEMO_NOTICE } from "../../data/demoData";
+import { fetchRoute, describeBest, buildDirections } from "../../services/routeService";
 import { speak } from "../../utils/speech";
 import Button from "../../components/common/Button";
 import RouteCard from "../../components/planner/RouteCard";
@@ -12,23 +11,45 @@ export default function PlannerPage() {
   const { settings, update, announce } = useAccessibility();
   const [from, setFrom] = useState("Central Bus Station");
   const [to, setTo] = useState("Regional Hospital");
-  const [sort, setSort] = useState("best");
-  const [freeOnly, setFreeOnly] = useState(false);
+  const [routes, setRoutes] = useState([]);
+  const [resolvedPlaces, setResolvedPlaces] = useState(null);
   const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [routeError, setRouteError] = useState("");
   const [selectedId, setSelectedId] = useState(null);
 
-  const routes = useMemo(
-    () => applyFilters(planRoutes(settings), { sort, freeOnly }),
-    [settings, sort, freeOnly]
-  );
   const selected = routes.find((r) => r.id === selectedId);
   const directions = selected ? buildDirections(selected, from, to) : [];
 
-  const onSearch = (e) => {
+  const onSearch = async (e) => {
     e.preventDefault();
     setSearched(true);
     setSelectedId(null);
-    announce(describeBest(routes));
+    setLoading(true);
+    setRouteError("");
+    setRoutes([]);
+    setResolvedPlaces(null);
+    announce("Searching for routes.");
+
+    try {
+      const result = await fetchRoute({ from, to, stepFree: settings.stepFree });
+      const route = {
+        ...result.route,
+        origin: result.origin,
+        destination: result.destination,
+        originName: result.origin.name,
+        destinationName: result.destination.name,
+      };
+      setRoutes([route]);
+      setResolvedPlaces({ from: result.origin.name, to: result.destination.name });
+      announce(describeBest([route]));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not find a route. Please try again.";
+      setRouteError(message);
+      announce(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const swap = () => {
@@ -40,7 +61,7 @@ export default function PlannerPage() {
     <section className="max-w-5xl mx-auto px-5 sm:px-6 py-12">
       <h1 className="text-3xl md:text-4xl font-extrabold">Journey planner</h1>
       <p className="text-soft mt-2">
-        Routes are ranked using your accessibility settings.
+        Find a global route using OpenStreetMap data. Step-free preferences use the wheelchair routing profile.
       </p>
 
       <form onSubmit={onSearch} className="card bg-surface border border-app rounded-3xl p-5 sm:p-8 mt-8">
@@ -74,30 +95,27 @@ export default function PlannerPage() {
               className="h-6 w-6 accent-[#087e8b]" />
             Step-free only
           </label>
-          <label className="flex items-center gap-3 font-medium">
-            <input type="checkbox" checked={freeOnly}
-              onChange={(e) => setFreeOnly(e.target.checked)}
-              className="h-6 w-6 accent-[#087e8b]" />
-            Free routes only
-          </label>
-          <label className="flex items-center gap-3 font-medium">
-            Sort by
-            <select value={sort} onChange={(e) => setSort(e.target.value)}
-              className="rounded-xl border-2 border-app bg-surface text-app px-3 py-2.5">
-              <option value="best">Best for me</option>
-              <option value="fastest">Fastest</option>
-              <option value="shortest">Shortest distance</option>
-            </select>
-          </label>
         </fieldset>
 
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <Button type="submit"><Search size={18} aria-hidden="true" /> Find routes</Button>
-          <p className="text-xs text-soft max-w-md">{DEMO_NOTICE}</p>
+          <Button type="submit" disabled={loading}>
+            <Search size={18} aria-hidden="true" /> {loading ? "Searching..." : "Find routes"}
+          </Button>
+          <p className="text-xs text-soft max-w-md">
+            Place names are sent to OpenRouteService for lookup. Coverage varies, and wheelchair routing
+            is not a guarantee of safe or accessible conditions. Include a city and country, then verify locally.
+          </p>
         </div>
       </form>
 
-      {searched && (
+      {loading && <p role="status" className="mt-8 text-soft">Finding places and calculating a route...</p>}
+      {routeError && (
+        <p role="alert" className="mt-8 rounded-xl border border-red-500 bg-red-50 p-4 text-red-800">
+          {routeError}
+        </p>
+      )}
+
+      {searched && !loading && !routeError && (
         <div className="mt-10" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">
@@ -107,6 +125,11 @@ export default function PlannerPage() {
               <Volume2 size={18} aria-hidden="true" /> Read best route aloud
             </Button>
           </div>
+          {resolvedPlaces && (
+            <p className="mt-2 text-sm text-soft">
+              Matched: {resolvedPlaces.from} to {resolvedPlaces.to}
+            </p>
+          )}
 
           {routes.length === 0 ? (
             <p className="mt-6 text-soft">No routes match. Try turning off a filter.</p>

@@ -1,16 +1,19 @@
 // Small fetch wrapper. Set VITE_API_URL in a .env file to use a real backend.
 // With no VITE_API_URL the app runs fully on-device ("local mode").
 
-const BASE = import.meta.env.VITE_API_URL || "";
+const BASE = import.meta.env.VITE_API_URL || "/api";
 
 export const apiConfigured = Boolean(BASE);
 
 async function request(path, options = {}) {
   const response = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
   });
-  if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+  if (!response.ok) {
+    const body = await response.json();
+    throw new Error(body.error || `Request failed with status ${response.status}`);
+  }
   return response.status === 204 ? null : response.json();
 }
 
