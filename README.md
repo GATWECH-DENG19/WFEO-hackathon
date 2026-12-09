@@ -4,7 +4,7 @@ An accessible journey-planning prototype for the WFEO 2027 Inclusive Mobility ch
 
 ## Run locally
 
-Use Node.js 22 or newer.
+Use Node.js 22.x for the API (it has a native SQLite dependency). The client also runs on Node.js 24.
 
 1. In `server/`, copy `.env.example` to `.env`, then set `ORS_API_KEY` from your OpenRouteService account and replace `VOTER_SALT` and `MODERATOR_TOKEN` with long random values.
 2. In a terminal:

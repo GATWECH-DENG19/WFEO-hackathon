@@ -1,6 +1,6 @@
 # Inclusive Mobility API
 
-Node.js 22+, Express and SQLite API for routing and community reports.
+Node.js 22.x, Express and SQLite API for routing and community reports.
 
 ## Local setup
 
