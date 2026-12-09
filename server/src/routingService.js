@@ -39,6 +39,11 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
     }
 
     if (!response.ok) {
+      console.error("Routing provider returned an error", {
+        host: new URL(url).host,
+        path: new URL(url).pathname,
+        status: response.status,
+      });
       if (response.status === 401 || response.status === 403) {
         throw new RoutingServiceError(
           "The routing provider rejected ORS_API_KEY or does not allow this service. Check the key and account permissions."
