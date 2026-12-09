@@ -2,14 +2,10 @@ services:
   - type: web
     name: inclusive-mobility
     runtime: docker
-    plan: starter
+    plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    disk:
-      name: reports-data
-      mountPath: /app/server/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -23,5 +19,3 @@ services:
         generateValue: true
       - key: MODERATOR_TOKEN
         generateValue: true
-      - key: ORS_API_KEY
-        sync: false

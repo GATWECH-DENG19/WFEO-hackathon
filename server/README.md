@@ -32,8 +32,10 @@ Moderation endpoints require `Authorization: Bearer <MODERATOR_TOKEN>`. New repo
 
 The server calls OpenRouteService for place search and directions. The API key is only read by the server; it is never sent to the browser. The wheelchair profile is used when the client requests step-free routing. Geocoding is global, but quality and wheelchair data vary by area. Place names are transmitted to ORS for geocoding. Never present the result as a safety guarantee.
 
-## Render
+## Free Render demo
 
-The repository root contains a Render Blueprint and Dockerfile. It builds the frontend and API together and mounts SQLite data on persistent disk. Set `ORS_API_KEY` as a secret in Render. The Blueprint generates `VOTER_SALT` and `MODERATOR_TOKEN`; keep the moderator token private. Persistent disk requires a paid Render service plan.
+The repository root contains a Render Blueprint and Dockerfile. It builds the frontend and API together on a Render Free web service. Free services can sleep when idle and have an ephemeral filesystem, so SQLite reports may be lost after sleep, restart, or redeploy. This is suitable only for a demo, not durable public reporting.
+
+The Blueprint generates `VOTER_SALT` and `MODERATOR_TOKEN`. Add your own `ORS_API_KEY` as a private service environment variable to enable route searches. The API starts without it, but route requests return a clear configuration error.
 
 The API is public and anonymous for route searches and report submissions. Request limits and pending-review moderation are enabled; add account-based abuse controls before a larger public launch.

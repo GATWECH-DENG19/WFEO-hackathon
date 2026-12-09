@@ -52,11 +52,13 @@ Approve or reject one:
 
 Only approved reports appear in the public list and can be confirmed. Back up the SQLite database directory.
 
-## Deploy to Render
+## Free Render demo deployment
 
-The root `render.yaml` and `Dockerfile` describe a single service that builds and serves the client and API, with a persistent SQLite disk. Create the Render service from the Blueprint and set the private `ORS_API_KEY` in Render's environment settings before enabling public route searches. The Blueprint generates the voter salt and moderator token. A paid Render plan is needed for the persistent disk; the database must not be stored on an ephemeral filesystem.
+The root `render.yaml` and `Dockerfile` build and serve the frontend and API as a Render Free web service. Connect this repository to Render and deploy its Blueprint. The free instance can sleep when idle and take about a minute to wake. Its filesystem is ephemeral: submitted reports and the SQLite database can be lost when it sleeps, restarts, or redeploys. Treat this as a demo only, not reliable community data storage.
 
-The hosting configuration is prepared but has not been deployed. Deployment requires access to the Render account and a published repository.
+The Blueprint generates `VOTER_SALT` and `MODERATOR_TOKEN`. No routing key is included. To enable route searches, add your own OpenRouteService key as the private `ORS_API_KEY` environment variable in Render. Never commit it or paste it into chat. Without a key, the site and API health check work, but route searches show a configuration error.
+
+Render Free services have usage limits. Keep within the included bandwidth and build minutes to avoid service suspension or possible overage billing if billing is enabled on the account.
 
 ## Limitations and participant validation
 
