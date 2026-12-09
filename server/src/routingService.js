@@ -52,6 +52,8 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
       throw new RoutingServiceError(
         response.status === 429
           ? "The routing service is busy. Please try again shortly."
+          : response.status === 400
+            ? "No route was found for these places with the selected route type. Add more location details or try another route type."
           : "The routing service could not complete this request."
       );
     }

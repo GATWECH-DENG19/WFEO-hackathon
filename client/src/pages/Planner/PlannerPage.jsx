@@ -9,8 +9,8 @@ import RouteMap from "../../components/map/RouteMap";
 
 export default function PlannerPage() {
   const { settings, update, announce } = useAccessibility();
-  const [from, setFrom] = useState("Central Bus Station");
-  const [to, setTo] = useState("Regional Hospital");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [routes, setRoutes] = useState([]);
   const [resolvedPlaces, setResolvedPlaces] = useState(null);
   const [locationsConfirmed, setLocationsConfirmed] = useState(false);
@@ -96,6 +96,7 @@ export default function PlannerPage() {
               <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" />
               <input id="from" ref={fromInputRef} value={from}
                 onChange={(e) => { setFrom(e.target.value); clearResults(); }} required
+                placeholder="Place or street address, city, country"
                 className="w-full rounded-xl border-2 border-app bg-surface text-app pl-10 pr-3 py-3.5" />
             </div>
           </div>
@@ -108,6 +109,7 @@ export default function PlannerPage() {
               <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-soft" aria-hidden="true" />
               <input id="to" value={to}
                 onChange={(e) => { setTo(e.target.value); clearResults(); }} required
+                placeholder="Place or street address, city, country"
                 className="w-full rounded-xl border-2 border-app bg-surface text-app pl-10 pr-3 py-3.5" />
             </div>
           </div>

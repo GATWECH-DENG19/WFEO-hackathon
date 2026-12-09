@@ -66,6 +66,8 @@ for (const mode of ["standard", "high-contrast"]) {
   }
 
   await page.goto(BASE + "/planner");
+  await page.getByLabel("From").fill("Central Bus Station, Nairobi, Kenya");
+  await page.getByLabel("To").fill("Regional Hospital, Nairobi, Kenya");
   await page.getByRole("button", { name: "Find routes" }).click();
   await page.getByRole("heading", { name: "Confirm the matched locations" }).waitFor();
   if (await page.getByRole("button", { name: "Show directions" }).count()) {

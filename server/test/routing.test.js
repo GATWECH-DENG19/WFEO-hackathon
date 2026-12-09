@@ -71,3 +71,33 @@ test("routing reports rejected API keys distinctly", async () => {
       error.message.includes("rejected ORS_API_KEY")
   );
 });
+
+test("routing explains when the provider cannot route the selected places", async () => {
+  const routing = createRoutingService({
+    apiKey: "test-key",
+    fetchImpl: async (url) => {
+      if (new URL(url).pathname === "/pelias/v1/search") {
+        return {
+          ok: true,
+          json: async () => ({
+            features: [
+              {
+                geometry: { coordinates: [13.4, 52.5] },
+                properties: { label: "Berlin, Germany" },
+              },
+            ],
+          }),
+        };
+      }
+
+      return { ok: false, status: 400 };
+    },
+  });
+
+  await assert.rejects(
+    routing.plan({ from: "Start", to: "End", stepFree: false }),
+    (error) =>
+      error instanceof RoutingServiceError &&
+      error.message.includes("Add more location details")
+  );
+});
