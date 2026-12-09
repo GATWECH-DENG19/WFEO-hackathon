@@ -31,6 +31,7 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
         error && typeof error === "object" ? error.cause?.code : undefined;
       console.error("Routing provider request failed", {
         host: new URL(url).host,
+        path: new URL(url).pathname,
         name: error instanceof Error ? error.name : "UnknownError",
         code: typeof causeCode === "string" ? causeCode : undefined,
       });
