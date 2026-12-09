@@ -5,5 +5,5 @@
 **/.env.*
 **/node_modules
 **/dist
-**/data
+server/data
 npm-debug.log
