@@ -24,7 +24,7 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
           Authorization: apiKey,
           ...options.headers,
         },
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(30000),
       });
     } catch (error) {
       const causeCode =
