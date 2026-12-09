@@ -1,0 +1,101 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { openDb } from "../src/db.js";
+import { createApp } from "../src/app.js";
+
+let server, base, db;
+const ORIGIN = "http://localhost:5173";
+const config = { corsOrigins: [ORIGIN], voterSalt: "test", staticDir: "/nonexistent", trustProxy: 0 };
+
+before(async () => {
+  db = openDb(":memory:");
+  server = createApp({ db, config, limits: false }).listen(0);
+  await new Promise((r) => server.once("listening", r));
+  base = `http://localhost:${server.address().port}/api`;
+});
+after(() => {
+  server.close();
+  db.close();
+});
+
+const post = (path, body, raw = false) =>
+  fetch(base + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: raw ? body : JSON.stringify(body),
+  });
+
+const valid = {
+  type: "Blocked path",
+  location: "Moi Avenue",
+  description: "A parked lorry blocks the whole pavement.",
+  severity: "Medium",
+};
+
+test("health check", async () => {
+  const res = await fetch(base + "/health");
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { status: "ok" });
+});
+
+test("list returns the three seed reports in the shape the frontend expects", async () => {
+  const list = await (await fetch(base + "/reports")).json();
+  assert.equal(list.length, 3);
+  assert.equal(list[0].id, "seed-3"); // newest first
+  const r = list.find((x) => x.id === "seed-1");
+  assert.deepEqual(Object.keys(r).sort(), [
+    "confirmations", "createdAt", "demo", "description", "id", "location", "severity", "type",
+  ]);
+  assert.equal(r.demo, true);
+  assert.equal(r.confirmations, 6);
+});
+
+test("create: server assigns id/date/confirmations and ignores client values", async () => {
+  const res = await post("/reports", { ...valid, id: "evil", confirmations: 999, createdAt: "2000-01-01", demo: true });
+  assert.equal(res.status, 201);
+  const r = await res.json();
+  assert.match(r.id, /^r-/);
+  assert.notEqual(r.id, "evil");
+  assert.equal(r.confirmations, 0);
+  assert.notEqual(r.createdAt, "2000-01-01");
+  assert.equal(r.demo, undefined);
+  const list = await (await fetch(base + "/reports")).json();
+  assert.equal(list[0].id, r.id); // new report is first
+});
+
+test("create: rejects invalid input with field messages", async () => {
+  const res = await post("/reports", { type: "Nope", severity: "Huge", location: " ", description: "short" });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.deepEqual(Object.keys(body.fields).sort(), ["description", "location", "severity", "type"]);
+});
+
+test("create: malformed JSON gives 400, not 500", async () => {
+  const res = await post("/reports", "{oops", true);
+  assert.equal(res.status, 400);
+});
+
+test("confirm: counts once per person and is idempotent", async () => {
+  const first = await (await post("/reports/seed-2/confirm", {})).json();
+  assert.equal(first.confirmations, 4);
+  const again = await post("/reports/seed-2/confirm", {});
+  assert.equal(again.status, 200);
+  assert.equal((await again.json()).confirmations, 4);
+});
+
+test("confirm: unknown report is 404", async () => {
+  assert.equal((await post("/reports/does-not-exist/confirm", {})).status, 404);
+});
+
+test("CORS allows the frontend origin and blocks others", async () => {
+  const ok = await fetch(base + "/reports", { headers: { Origin: ORIGIN } });
+  assert.equal(ok.headers.get("access-control-allow-origin"), ORIGIN);
+  const bad = await fetch(base + "/reports", { headers: { Origin: "http://evil.example" } });
+  assert.equal(bad.headers.get("access-control-allow-origin"), null);
+});
+
+test("unknown API route is a JSON 404", async () => {
+  const res = await fetch(base + "/nothing");
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: "Not found." });
+});
