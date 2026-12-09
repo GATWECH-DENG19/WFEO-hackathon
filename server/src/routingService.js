@@ -26,7 +26,14 @@ export function createRoutingService({ apiKey, fetchImpl = fetch }) {
         },
         signal: AbortSignal.timeout(15000),
       });
-    } catch {
+    } catch (error) {
+      const causeCode =
+        error && typeof error === "object" ? error.cause?.code : undefined;
+      console.error("Routing provider request failed", {
+        host: new URL(url).host,
+        name: error instanceof Error ? error.name : "UnknownError",
+        code: typeof causeCode === "string" ? causeCode : undefined,
+      });
       throw new RoutingServiceError("The routing service is temporarily unavailable.");
     }
 
