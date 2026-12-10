@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Accessibility, Menu, X, SlidersHorizontal } from "lucide-react";
 import Button from "../common/Button";
@@ -13,9 +13,22 @@ const links = [
 
 export default function Navbar({ onOpenA11y }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const updateScrolled = () => setScrolled(window.scrollY > 8);
+    updateScrolled();
+    window.addEventListener("scroll", updateScrolled, { passive: true });
+
+    return () => window.removeEventListener("scroll", updateScrolled);
+  }, []);
 
   return (
-    <header className="bg-surface border-b border-app sticky top-0 z-40">
+    <header
+      className={`site-header bg-surface border-b border-app sticky top-0 z-40 ${
+        scrolled ? "is-scrolled" : ""
+      }`}
+    >
       <nav
         className="max-w-7xl mx-auto px-5 sm:px-6 py-3 flex items-center justify-between gap-4"
         aria-label="Main navigation"

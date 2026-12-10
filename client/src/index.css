@@ -7,8 +7,8 @@
 @theme {
   /* Brand colors */
   --color-brand-primary: #102a43;
-  --color-brand-secondary: #087e8b;
-  --color-brand-background: #f0f7f8;
+  --color-brand-secondary: #08727b;
+  --color-brand-background: #f4f8fa;
   --color-brand-surface: #ffffff;
   --color-brand-text: #172b4d;
 
@@ -18,7 +18,7 @@
   --color-amber-400: #f7b955;
 
   /* Typography */
-  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Border radius */
   --radius-card: 16px;
@@ -31,7 +31,7 @@
 :root {
   --text-scale: 100%;
 
-  --bg: #f0f7f8;
+  --bg: #f4f8fa;
   --surface: #ffffff;
 
   --text: #172b4d;
@@ -39,12 +39,12 @@
 
   --border: #d5e0e6;
 
-  --accent: #066673;
+  --accent: #075f69;
 
   --primary: #102a43;
   --on-primary: #ffffff;
 
-  --focus: #087e8b;
+  --focus: #075f69;
 }
 
 /* ==========================================
@@ -70,6 +70,7 @@ body {
   color: var(--text);
 
   font-family: var(--font-sans);
+  line-height: 1.6;
 }
 
 * {
@@ -90,6 +91,101 @@ select {
 
 button {
   cursor: pointer;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+input,
+textarea,
+select {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent);
+}
+
+.card {
+  box-shadow: 0 6px 24px rgb(16 42 67 / 5%);
+}
+
+.site-header {
+  transition:
+    background-color 200ms ease,
+    backdrop-filter 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.site-header.is-scrolled {
+  background-color: color-mix(in srgb, var(--surface) 52%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+html[data-contrast="high"] .site-header.is-scrolled {
+  background-color: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@keyframes section-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  main section:not(:first-of-type) {
+    animation: section-reveal 700ms ease-out both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+html[data-motion="reduce"] main section {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main section {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgb(16 42 67 / 9%);
+  }
 }
 
 /* ==========================================
@@ -282,7 +378,13 @@ html[data-font="readable"] body,
 html[data-font="readable"] button,
 html[data-font="readable"] input,
 html[data-font="readable"] textarea,
-html[data-font="readable"] select {
+html[data-font="readable"] select,
+html[data-font="readable"] h1,
+html[data-font="readable"] h2,
+html[data-font="readable"] h3,
+html[data-font="readable"] h4,
+html[data-font="readable"] h5,
+html[data-font="readable"] h6 {
   font-family:
     "Atkinson Hyperlegible",
     "Trebuchet MS",
