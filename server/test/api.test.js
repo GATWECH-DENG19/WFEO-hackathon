@@ -44,6 +44,13 @@ test("health check", async () => {
   assert.deepEqual(await res.json(), { status: "ok" });
 });
 
+test("CSP permits the configured Google Fonts resources", async () => {
+  const res = await fetch(base + "/health");
+  const policy = res.headers.get("content-security-policy");
+  assert.match(policy, /style-src[^;]*https:\/\/fonts\.googleapis\.com/);
+  assert.match(policy, /font-src[^;]*https:\/\/fonts\.gstatic\.com/);
+});
+
 test("list returns the three seed reports in the shape the frontend expects", async () => {
   const list = await (await fetch(base + "/reports")).json();
   assert.equal(list.length, 3);
